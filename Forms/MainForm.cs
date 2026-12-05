@@ -13,15 +13,19 @@ public sealed class MainForm : Form
 
     private readonly DashboardService _dashboardService;
     private readonly DbContextOptions<LibraryDbContext> _options;
+    private readonly LibraryPolicy _policy;
 
     private Panel _bodyPanel = null!;
     private Label _pageTitleLabel = null!;
     private Label _statusLabel = null!;
 
-    public MainForm(DbContextOptions<LibraryDbContext> options)
+    public MainForm(
+    DbContextOptions<LibraryDbContext> options,
+    LibraryPolicy policy)
     {
         _options = options;
-        
+        _policy = policy;
+
         _dashboardService = new DashboardService(options);
 
         Text = "Библиотечная система";
@@ -94,8 +98,7 @@ public sealed class MainForm : Form
         AddNavigationButton(navigation, "Авторы и жанры",
             () => ShowPlaceholder("Авторы и жанры"));
         AddNavigationButton(navigation, "Читатели", ShowReadersAsync);
-        AddNavigationButton(navigation, "Выдача и возврат",
-            () => ShowPlaceholder("Выдача и возврат"));
+        AddNavigationButton(navigation, "Выдача и возврат", ShowLoansAsync);
         AddNavigationButton(navigation, "Задолженности",
             () => ShowPlaceholder("Задолженности и штрафы"));
         AddNavigationButton(navigation, "Бронирования",
@@ -122,6 +125,25 @@ public sealed class MainForm : Form
         };
 
         _bodyPanel.Controls.Add(readersForm);
+
+        return Task.CompletedTask;
+    }
+    private Task ShowLoansAsync()
+    {
+        _pageTitleLabel.Text = "Выдача и возврат";
+        _statusLabel.Text = "Активные выдачи и история возвратов";
+        _bodyPanel.Controls.Clear();
+
+        var loansForm = new LoansForm(
+            _options,
+            _policy.DefaultLoanDays,
+            _policy.MaxActiveLoans,
+            _policy.BlockingOverdueDays)
+        {
+            Dock = DockStyle.Fill
+        };
+
+        _bodyPanel.Controls.Add(loansForm);
 
         return Task.CompletedTask;
     }

@@ -4,6 +4,7 @@ using LibraryManagementSystem.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 
+
 namespace LibraryManagementSystem;
 
 internal static class Program
@@ -43,8 +44,8 @@ internal static class Program
                 RunCsvImport(configuration, options);
                 return;
             }
-
-            Application.Run(new MainForm(options));
+            var policy = LibraryPolicy.FromConfiguration(configuration);
+            Application.Run(new MainForm(options, policy));
         }
         catch (Exception exception)
         {
