@@ -105,6 +105,9 @@ public sealed class IssueBookForm : Form
             DialogResult = DialogResult.Cancel
         };
 
+        UiButtonTheme.Apply(issueButton);
+        UiButtonTheme.Apply(cancelButton, UiButtonRole.Secondary);
+
         issueButton.Click += async (_, _) => await IssueAsync();
 
         buttons.Controls.Add(issueButton);

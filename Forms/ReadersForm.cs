@@ -191,7 +191,7 @@ public sealed class ReadersForm : UserControl
         });
     }
 
-    private static Button CreateButton(string text, Func<Task> onClick)
+    private static Button CreateButton(string text, Func<Task> onClick, UiButtonRole role = UiButtonRole.Primary)
     {
         var button = new Button
         {
@@ -204,10 +204,11 @@ public sealed class ReadersForm : UserControl
 
         button.Click += async (_, _) => await onClick();
 
+        UiButtonTheme.Apply(button, role);
         return button;
     }
 
-    private static Button CreateButton(string text, Action onClick)
+    private static Button CreateButton(string text, Action onClick, UiButtonRole role = UiButtonRole.Primary)
     {
         var button = new Button
         {
@@ -220,6 +221,7 @@ public sealed class ReadersForm : UserControl
 
         button.Click += (_, _) => onClick();
 
+        UiButtonTheme.Apply(button, role);
         return button;
     }
 

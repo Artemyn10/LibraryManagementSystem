@@ -1,6 +1,7 @@
 ﻿using LibraryManagementSystem.Data;
 using LibraryManagementSystem.Services;
 using Microsoft.EntityFrameworkCore;
+using System.Windows.Forms;
 
 namespace LibraryManagementSystem.Forms;
 
@@ -8,12 +9,12 @@ public sealed class MainForm : Form
 {
     private static readonly Color SidebarColor = Color.FromArgb(31, 41, 55);
     private static readonly Color WindowColor = Color.FromArgb(245, 247, 250);
-    private static readonly Color AccentColor = Color.FromArgb(37, 99, 235);
     private static readonly Color TextColor = Color.FromArgb(31, 41, 55);
 
     private readonly DashboardService _dashboardService;
     private readonly DbContextOptions<LibraryDbContext> _options;
     private readonly LibraryPolicy _policy;
+    private readonly EmailNotificationService _emailService;
 
     private Panel _bodyPanel = null!;
     private Label _pageTitleLabel = null!;
@@ -21,10 +22,12 @@ public sealed class MainForm : Form
 
     public MainForm(
     DbContextOptions<LibraryDbContext> options,
-    LibraryPolicy policy)
+    LibraryPolicy policy,
+    EmailNotificationService emailService)
     {
         _options = options;
         _policy = policy;
+        _emailService = emailService;
 
         _dashboardService = new DashboardService(options);
 
@@ -95,23 +98,102 @@ public sealed class MainForm : Form
 
         AddNavigationButton(navigation, "Главная", ShowDashboardAsync);
         AddNavigationButton(navigation, "Книги", ShowBooksAsync);
-        AddNavigationButton(navigation, "Авторы и жанры",
-            () => ShowPlaceholder("Авторы и жанры"));
+        AddNavigationButton(navigation, "Авторы и жанры", ShowAuthorsGenresAsync);
         AddNavigationButton(navigation, "Читатели", ShowReadersAsync);
         AddNavigationButton(navigation, "Выдача и возврат", ShowLoansAsync);
-        AddNavigationButton(navigation, "Задолженности",
-            () => ShowPlaceholder("Задолженности и штрафы"));
-        AddNavigationButton(navigation, "Бронирования",
-            () => ShowPlaceholder("Бронирования"));
-        AddNavigationButton(navigation, "История операций",
-            () => ShowPlaceholder("История операций"));
-        AddNavigationButton(navigation, "Импорт CSV",
-            () => ShowPlaceholder("Импорт CSV"));
+        AddNavigationButton(navigation, "Задолженности", ShowDebtsAsync);
+        AddNavigationButton(navigation, "Бронирования", ShowReservationsAsync);
+        AddNavigationButton(navigation, "История операций", ShowHistoryAsync);
+        AddNavigationButton(navigation, "Импорт CSV", ShowImportAsync);
 
         sidebar.Controls.Add(navigation);
         sidebar.Controls.Add(appName);
 
         return sidebar;
+    }
+    private Task ShowHistoryAsync()
+    {
+        _pageTitleLabel.Text = "История операций";
+        _statusLabel.Text =
+            "Выдачи, возвраты, бронирования и уведомления";
+
+        _bodyPanel.Controls.Clear();
+
+        var historyForm = new HistoryForm(_options)
+        {
+            Dock = DockStyle.Fill
+        };
+
+        _bodyPanel.Controls.Add(historyForm);
+        return Task.CompletedTask;
+    }
+    private Task ShowImportAsync()
+    {
+        _pageTitleLabel.Text = "Импорт CSV";
+        _statusLabel.Text =
+            "Загрузка книг, читателей и выдач";
+
+        _bodyPanel.Controls.Clear();
+
+        var importForm = new ImportForm(
+            _options,
+            _policy.BlockingOverdueDays)
+        {
+            Dock = DockStyle.Fill
+        };
+
+        _bodyPanel.Controls.Add(importForm);
+        return Task.CompletedTask;
+    }
+    private Task ShowAuthorsGenresAsync()
+    {
+        _pageTitleLabel.Text = "Авторы и жанры";
+        _statusLabel.Text = "Справочники каталога";
+        _bodyPanel.Controls.Clear();
+
+        var form = new AuthorsGenresForm(_options)
+        {
+            Dock = DockStyle.Fill
+        };
+
+        _bodyPanel.Controls.Add(form);
+        return Task.CompletedTask;
+    }
+    private Task ShowReservationsAsync()
+    {
+        _pageTitleLabel.Text = "Бронирования";
+        _statusLabel.Text =
+            "Активные бронирования и история";
+
+        _bodyPanel.Controls.Clear();
+
+        var reservationsForm = new ReservationsForm(
+            _options,
+            _policy.ReservationDays,
+            _policy.DefaultLoanDays,
+            _emailService)
+        {
+            Dock = DockStyle.Fill
+        };
+
+        _bodyPanel.Controls.Add(reservationsForm);
+
+        return Task.CompletedTask;
+    }
+    private Task ShowDebtsAsync()
+    {
+        _pageTitleLabel.Text = "Задолженности";
+        _statusLabel.Text = "Просрочки и расчёт штрафов";
+        _bodyPanel.Controls.Clear();
+
+        var debtsForm = new DebtsForm(_options, _policy)
+        {
+            Dock = DockStyle.Fill
+        };
+
+        _bodyPanel.Controls.Add(debtsForm);
+
+        return Task.CompletedTask;
     }
     private Task ShowReadersAsync()
     {
@@ -205,13 +287,10 @@ public sealed class MainForm : Form
             Location = new Point(
                 Math.Max(0, content.ClientSize.Width - 120),
                 8),
-            BackColor = AccentColor,
-            ForeColor = Color.White,
-            FlatStyle = FlatStyle.Flat,
             Cursor = Cursors.Hand
         };
 
-        refreshButton.FlatAppearance.BorderSize = 0;
+        UiButtonTheme.Apply(refreshButton);
         refreshButton.Click += async (_, _) => await ShowDashboardAsync();
 
         content.Resize += (_, _) =>

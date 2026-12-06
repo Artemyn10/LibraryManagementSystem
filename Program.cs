@@ -1,4 +1,4 @@
-using LibraryManagementSystem.Data;
+п»їusing LibraryManagementSystem.Data;
 using LibraryManagementSystem.Forms;
 using LibraryManagementSystem.Services;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +28,7 @@ internal static class Program
             if (string.IsNullOrWhiteSpace(connectionString))
             {
                 throw new InvalidOperationException(
-                    "Не задана строка подключения LibraryDatabase.");
+                    "РќРµ Р·Р°РґР°РЅР° СЃС‚СЂРѕРєР° РїРѕРґРєР»СЋС‡РµРЅРёСЏ LibraryDatabase.");
             }
 
             var options = new DbContextOptionsBuilder<LibraryDbContext>()
@@ -45,13 +45,29 @@ internal static class Program
                 return;
             }
             var policy = LibraryPolicy.FromConfiguration(configuration);
-            Application.Run(new MainForm(options, policy));
+            var emailHost = configuration["Email:Host"];
+
+            var emailPort =
+                int.TryParse(configuration["Email:Port"], out var parsedEmailPort)
+                    ? parsedEmailPort
+                    : 587;
+
+            var emailService = new EmailNotificationService(
+                options,
+                emailHost,
+                emailPort,
+                configuration["Email:Username"],
+                configuration["Email:Password"],
+                configuration["Email:From"]);
+
+            Application.Run(new MainForm(options, policy, emailService));
+
         }
         catch (Exception exception)
         {
             MessageBox.Show(
                 exception.Message,
-                "Ошибка запуска",
+                "РћС€РёР±РєР° Р·Р°РїСѓСЃРєР°",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }
@@ -68,8 +84,8 @@ internal static class Program
                     out var blockingOverdueDays))
             {
                 throw new InvalidOperationException(
-                    "Не задан параметр Library:BlockingOverdueDays " +
-                    "в appsettings.json.");
+                    "РќРµ Р·Р°РґР°РЅ РїР°СЂР°РјРµС‚СЂ Library:BlockingOverdueDays " +
+                    "РІ appsettings.json.");
             }
 
             var importFolder = Path.Combine(
@@ -82,27 +98,27 @@ internal static class Program
                 blockingOverdueDays);
 
             var result = service.ImportAllAsync(
-                    Path.Combine(importFolder, "Книги.csv"),
-                    Path.Combine(importFolder, "Читатели.csv"),
-                    Path.Combine(importFolder, "Выдачи.csv"))
+                    Path.Combine(importFolder, "РљРЅРёРіРё.csv"),
+                    Path.Combine(importFolder, "Р§РёС‚Р°С‚РµР»Рё.csv"),
+                    Path.Combine(importFolder, "Р’С‹РґР°С‡Рё.csv"))
                 .GetAwaiter()
                 .GetResult();
 
             var message =
-                $"Импорт завершён.\n\n" +
-                $"Книг: {result.BooksImported}\n" +
-                $"Читателей: {result.ReadersImported}\n" +
-                $"Выдач: {result.LoansImported}";
+                $"РРјРїРѕСЂС‚ Р·Р°РІРµСЂС€С‘РЅ.\n\n" +
+                $"РљРЅРёРі: {result.BooksImported}\n" +
+                $"Р§РёС‚Р°С‚РµР»РµР№: {result.ReadersImported}\n" +
+                $"Р’С‹РґР°С‡: {result.LoansImported}";
 
             if (result.Errors.Count > 0)
             {
-                message += "\n\nОшибки и пропущенные строки:\n" +
+                message += "\n\nРћС€РёР±РєРё Рё РїСЂРѕРїСѓС‰РµРЅРЅС‹Рµ СЃС‚СЂРѕРєРё:\n" +
                            string.Join("\n", result.Errors);
             }
 
             MessageBox.Show(
                 message,
-                "Импорт CSV",
+                "РРјРїРѕСЂС‚ CSV",
                 MessageBoxButtons.OK,
                 result.Errors.Count == 0
                     ? MessageBoxIcon.Information
@@ -112,7 +128,7 @@ internal static class Program
         {
             MessageBox.Show(
                 exception.ToString(),
-                "Ошибка импорта",
+                "РћС€РёР±РєР° РёРјРїРѕСЂС‚Р°",
                 MessageBoxButtons.OK,
                 MessageBoxIcon.Error);
         }

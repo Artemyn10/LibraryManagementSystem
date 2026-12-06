@@ -100,6 +100,9 @@ public sealed class BookEditForm : Form
             DialogResult = DialogResult.Cancel
         };
 
+        UiButtonTheme.Apply(saveButton);
+        UiButtonTheme.Apply(cancelButton, UiButtonRole.Secondary);
+
         saveButton.Click += async (_, _) => await SaveAsync();
 
         buttons.Controls.Add(saveButton);

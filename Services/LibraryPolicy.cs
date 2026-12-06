@@ -5,15 +5,19 @@ namespace LibraryManagementSystem.Services;
 public sealed record LibraryPolicy(
     int DefaultLoanDays,
     int MaxActiveLoans,
-    int BlockingOverdueDays)
+    int BlockingOverdueDays,
+    int FinePerOverdueDay,
+    int ReservationDays)
 {
     public static LibraryPolicy FromConfiguration(
         IConfiguration configuration)
     {
         var policy = new LibraryPolicy(
-            ReadInt(configuration, "Library:DefaultLoanDays"),
-            ReadInt(configuration, "Library:MaxActiveLoans"),
-            ReadInt(configuration, "Library:BlockingOverdueDays"));
+        ReadInt(configuration, "Library:DefaultLoanDays"),
+        ReadInt(configuration, "Library:MaxActiveLoans"),
+        ReadInt(configuration, "Library:BlockingOverdueDays"),
+        ReadInt(configuration, "Library:FinePerOverdueDay"),
+        ReadInt(configuration, "Library:ReservationDays"));
 
         if (policy.DefaultLoanDays <= 0)
         {
@@ -31,6 +35,16 @@ public sealed record LibraryPolicy(
         {
             throw new InvalidOperationException(
                 "Library:BlockingOverdueDays не может быть отрицательным.");
+        }
+        if (policy.FinePerOverdueDay < 0)
+        {
+            throw new InvalidOperationException(
+                "Library:FinePerOverdueDay не может быть отрицательным.");
+        }
+        if (policy.ReservationDays <= 0)
+        {
+            throw new InvalidOperationException(
+                "Library:ReservationDays должен быть больше нуля.");
         }
 
         return policy;

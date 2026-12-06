@@ -70,8 +70,8 @@ public sealed class BooksForm : UserControl
         }));
         filters.Controls.Add(CreateButton("Добавить", AddBookAsync));
         filters.Controls.Add(CreateButton("Изменить", EditBookAsync));
-        filters.Controls.Add(CreateButton("Удалить / архивировать", RemoveBookAsync));
         filters.Controls.Add(CreateButton("Подробнее", ShowDetails));
+        filters.Controls.Add(CreateButton("Удалить / архивировать", RemoveBookAsync, UiButtonRole.Danger));
 
         ConfigureGrid();
 
@@ -288,7 +288,7 @@ public sealed class BooksForm : UserControl
         };
     }
 
-    private static Button CreateButton(string text, Func<Task> onClick)
+    private static Button CreateButton(string text, Func<Task> onClick, UiButtonRole role = UiButtonRole.Primary)
     {
         var button = new Button
         {
@@ -301,10 +301,11 @@ public sealed class BooksForm : UserControl
 
         button.Click += async (_, _) => await onClick();
 
+        UiButtonTheme.Apply(button, role);
         return button;
     }
 
-    private static Button CreateButton(string text, Action onClick)
+    private static Button CreateButton(string text, Action onClick, UiButtonRole role = UiButtonRole.Primary)
     {
         var button = new Button
         {
@@ -317,6 +318,7 @@ public sealed class BooksForm : UserControl
 
         button.Click += (_, _) => onClick();
 
+        UiButtonTheme.Apply(button, role);
         return button;
     }
 

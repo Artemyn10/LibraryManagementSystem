@@ -235,7 +235,7 @@ public sealed class LoansForm : UserControl
         });
     }
 
-    private static Button CreateButton(string text, Func<Task> onClick)
+    private static Button CreateButton(string text, Func<Task> onClick, UiButtonRole role = UiButtonRole.Primary)
     {
         var button = new Button
         {
@@ -247,6 +247,7 @@ public sealed class LoansForm : UserControl
         };
 
         button.Click += async (_, _) => await onClick();
+        UiButtonTheme.Apply(button, role);
         return button;
     }
 
